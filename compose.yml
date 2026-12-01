@@ -2,7 +2,7 @@ services:
   uptime:
     # Pinned by tag + digest. The tag documents the version for humans; the digest is
     # what Docker actually enforces, so a repushed tag can't swap the image underneath us.
-    image: niecke11/uptime:0.2.0@sha256:995240ab00fc6d20cec0963c6941a8ab29550df95cb21638c0dbd94a75b2e63a
+    image: niecke11/uptime:0.2.1@sha256:7115a00c419b78e36b44f6c3d22d1bb5cd28fadec63b8074af08011a53bde0e8
     restart: unless-stopped
     # Static binary running as nonroot on a high port — it needs no capabilities at all.
     cap_drop:
