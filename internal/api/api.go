@@ -148,6 +148,10 @@ func eventRouter(h *APIHandler) chi.Router {
 	return r
 }
 
+// sseKeepAlive is how often /events sends an SSE comment while idle, so
+// proxies do not close the stream. A var so tests can shorten it.
+var sseKeepAlive = 30 * time.Second
+
 func (h *APIHandler) event(w http.ResponseWriter, r *http.Request) {
 	// buffered so a brief stall in this handler does not block the broadcaster,
 	// which sends to every client from a single goroutine
@@ -159,6 +163,17 @@ func (h *APIHandler) event(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 
+	// send status and headers at once, so clients and proxies do not see a
+	// hanging request until the first event
+	flusher, _ := w.(http.Flusher)
+	w.WriteHeader(http.StatusOK)
+	if flusher != nil {
+		flusher.Flush()
+	}
+
+	ticker := time.NewTicker(sseKeepAlive)
+	defer ticker.Stop()
+
 	for {
 		select {
 		case event := <-client:
@@ -167,8 +182,15 @@ func (h *APIHandler) event(w http.ResponseWriter, r *http.Request) {
 			// event is single-line JSON from json.Marshal, so it needs no
 			// splitting across multiple data: lines
 			fmt.Fprintf(w, "data: %s\n\n", event)
-			if f, ok := w.(http.Flusher); ok {
-				f.Flush()
+			if flusher != nil {
+				flusher.Flush()
+			}
+		case <-ticker.C:
+			// SSE comment: ignored by EventSource, keeps proxies from closing
+			// an idle stream
+			fmt.Fprint(w, ": ping\n\n")
+			if flusher != nil {
+				flusher.Flush()
 			}
 		case <-r.Context().Done():
 			h.broadcaster.Unregister <- client

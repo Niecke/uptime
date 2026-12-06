@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"niecke-it.de/uptime/internal/db"
@@ -121,5 +123,63 @@ func TestIndexHasRobotsMeta(t *testing.T) {
 	}
 	if !strings.Contains(w.Body.String(), `<meta name="robots" content="noindex, nofollow">`) {
 		t.Error("index.html is missing the robots meta tag")
+	}
+}
+
+func TestEventsSendsHeadersImmediately(t *testing.T) {
+	h := newTestHandler()
+	srv := httptest.NewServer(newRouter(&h))
+	defer srv.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/events", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("expected headers before any event, got %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("expected 200, got %d", resp.StatusCode)
+	}
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/event-stream") {
+		t.Errorf("expected text/event-stream content type, got %q", ct)
+	}
+}
+
+func TestEventsSendsKeepAlivePing(t *testing.T) {
+	old := sseKeepAlive
+	sseKeepAlive = 50 * time.Millisecond
+	t.Cleanup(func() { sseKeepAlive = old })
+
+	h := newTestHandler()
+	srv := httptest.NewServer(newRouter(&h))
+	defer srv.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/events", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	r := bufio.NewReader(resp.Body)
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil {
+			t.Fatalf("no keep-alive ping received: %v", err)
+		}
+		if line == ": ping\n" {
+			return
+		}
 	}
 }
