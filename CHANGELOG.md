@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.2](https://github.com/Niecke/uptime/compare/v0.2.1...v0.2.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **api:** flush SSE headers on /events immediately and send keep-alive pings ([c094400](https://github.com/Niecke/uptime/commit/c094400fde62818de0f99fa37b8edbe41a33b536))
+* **api:** flush SSE headers on /events immediately and send keep-alive pings ([0cfc8c9](https://github.com/Niecke/uptime/commit/0cfc8c9c4f80995cc68b0897c2dc8a9df219d6f7))
+* **deps:** update module modernc.org/sqlite to v1.64.0 ([44de422](https://github.com/Niecke/uptime/commit/44de42247ce8b1499dc87a1307546459666c7f30))
+* **deps:** update module modernc.org/sqlite to v1.64.0 ([0c4d721](https://github.com/Niecke/uptime/commit/0c4d7218e94d205ad20a5d4bccc1e8387efa060b))
+
 ## [0.2.1](https://github.com/Niecke/uptime/compare/v0.2.0...v0.2.1) (2026-11-28)
 
 
