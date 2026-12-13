@@ -85,6 +85,42 @@ func TestHistoryEndpointExists(t *testing.T) {
 	}
 }
 
+func TestListEndpointCertExpiry(t *testing.T) {
+	h := newTestHandler()
+
+	withCert, err := db.InsertEndpoint(h.database, "https://test.local")
+	if err != nil {
+		t.Fatalf("InsertEndpoint: %v", err)
+	}
+	if _, err := db.InsertEndpoint(h.database, "http://test.local"); err != nil {
+		t.Fatalf("InsertEndpoint: %v", err)
+	}
+	expiresAt := time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)
+	if err := db.UpdateCertExpiry(h.database, withCert, expiresAt); err != nil {
+		t.Fatalf("UpdateCertExpiry: %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	h.listEndpoints(w, httptest.NewRequest(http.MethodGet, "/endpoints", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+
+	var response []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("error parsing result: %v", err)
+	}
+	if len(response) != 2 {
+		t.Fatalf("expected 2 endpoints, got %d", len(response))
+	}
+	if got := response[0]["cert_expires_at"]; got != "2027-01-02T03:04:05Z" {
+		t.Errorf("cert_expires_at = %v, want 2027-01-02T03:04:05Z", got)
+	}
+	if got, ok := response[1]["cert_expires_at"]; ok {
+		t.Errorf("cert_expires_at should be omitted, got %v", got)
+	}
+}
+
 func newTestHandler() APIHandler {
 	database := db.SetupDatabaseWithPath(":memory:")
 	b := sse.NewBroadcaster()
