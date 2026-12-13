@@ -107,6 +107,16 @@ func extractHeaders(h http.Header) (map[string]string, error) {
 	return captured, nil
 }
 
+// certExpiry returns when the server's leaf certificate expires, or nil if the
+// response did not come over TLS.
+func certExpiry(resp *http.Response) *time.Time {
+	if resp == nil || resp.TLS == nil || len(resp.TLS.PeerCertificates) == 0 {
+		return nil
+	}
+	t := resp.TLS.PeerCertificates[0].NotAfter.UTC()
+	return &t
+}
+
 func runChecks(cfg models.Config, database *sql.DB, endpointIDs map[string]int64, broadcaster sse.Broadcaster, httpClient *http.Client) {
 	slog.Debug("check run")
 
@@ -128,16 +138,23 @@ func runChecks(cfg models.Config, database *sql.DB, endpointIDs map[string]int64
 		if err := db.InsertCheckResult(database, endpointIDs[msg.URL], msg); err != nil {
 			slog.Error("Failed to store result", "url", msg.URL, "error", err)
 		}
+		// nil keeps the last recorded expiry, e.g. when the TLS handshake failed
+		if msg.CertExpiresAt != nil {
+			if err := db.UpdateCertExpiry(database, endpointIDs[msg.URL], *msg.CertExpiresAt); err != nil {
+				slog.Error("Failed to store certificate expiry", "url", msg.URL, "error", err)
+			}
+		}
 
 		errMsg := ""
 		if msg.Err != nil {
 			errMsg = msg.Err.Error()
 		}
 		event := models.SSEEvent{
-			URL:        msg.URL,
-			StatusCode: msg.StatusCode,
-			DurationMs: msg.Duration.Milliseconds(),
-			Error:      errMsg,
+			URL:           msg.URL,
+			StatusCode:    msg.StatusCode,
+			DurationMs:    msg.Duration.Milliseconds(),
+			Error:         errMsg,
+			CertExpiresAt: msg.CertExpiresAt,
 		}
 		b, err := json.Marshal(event)
 		if err != nil {
@@ -187,5 +204,12 @@ func runGet(url string, data chan models.HealthResult, httpClient *http.Client) 
 		resp.Body.Close()
 	}()
 
-	data <- models.HealthResult{URL: url, StatusCode: resp.StatusCode, Duration: d, Headers: headersJSON, Err: nil}
+	// resp.TLS describes the last hop: an http:// endpoint that redirects to
+	// https must not get a certificate expiry
+	var expiresAt *time.Time
+	if req.URL.Scheme == "https" {
+		expiresAt = certExpiry(resp)
+	}
+
+	data <- models.HealthResult{URL: url, StatusCode: resp.StatusCode, Duration: d, Headers: headersJSON, Err: nil, CertExpiresAt: expiresAt}
 }
