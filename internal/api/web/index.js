@@ -32,7 +32,37 @@ while (main.lastElementChild) {
     main.removeChild(main.lastElementChild);
 }
 
-function createCard(url, statusCode, durationMs, checkedAt, historyBarSVG, uptime) {
+const CERT_WARN_DAYS = 14;
+
+function formatCertExpiry(iso) {
+    const days = Math.floor((new Date(iso) - Date.now()) / 86400000);
+    let state = "";
+    if (days < 0) {
+        state = "down";
+    } else if (days < CERT_WARN_DAYS) {
+        state = "warn";
+    }
+    return {
+        text: days < 0 ? "Cert: expired" : `Cert: ${days}d`,
+        state: state,
+    };
+}
+
+// create or refresh the certificate item in a card's meta row
+function setCertExpiry(endpointMeta, iso) {
+    let certElem = endpointMeta.querySelector(".cert-expiry");
+    if (!certElem) {
+        certElem = document.createElement("span");
+        endpointMeta.appendChild(certElem);
+    }
+    const { text, state } = formatCertExpiry(iso);
+    certElem.className = state ? "cert-expiry " + state : "cert-expiry";
+    certElem.textContent = text;
+    certElem.title = new Date(iso).toString();
+    certElem.dataset.expiresAt = iso;
+}
+
+function createCard(url, statusCode, durationMs, checkedAt, historyBarSVG, uptime, certExpiresAt) {
     let card = document.createElement("section");
     card.className = "endpoint-card";
     card.dataset.url = url;
@@ -79,6 +109,10 @@ function createCard(url, statusCode, durationMs, checkedAt, historyBarSVG, uptim
     checkedAtElem.textContent = checkedAtDate.toISOString().replace('T', ' ').slice(0, 19);
     endpointMeta.appendChild(checkedAtElem);
 
+    if (certExpiresAt) {
+        setCertExpiry(endpointMeta, certExpiresAt);
+    }
+
     let historyBar = document.createElement("div");
     historyBar.className = "history-bar";
     historyBar.appendChild(historyBarSVG);
@@ -109,6 +143,7 @@ async function loadEndpoints() {
                 endpoint.checked_at,
                 svgs[i],
                 endpoint.uptime,
+                endpoint.cert_expires_at,
             ))
         })
 
@@ -209,6 +244,12 @@ eventSource.onmessage = (event) => {
     duration.textContent = data.duration_ms + "ms";
 
     checkedAt.textContent = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+    // a failed check carries no expiry: recount from the last known one
+    const certExpiresAt = data.cert_expires_at || card.querySelector(".cert-expiry")?.dataset.expiresAt;
+    if (certExpiresAt) {
+        setCertExpiry(card.querySelector(".endpoint-meta"), certExpiresAt);
+    }
 }
 
 eventSource.onerror = (err) => {
