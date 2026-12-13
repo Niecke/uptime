@@ -77,7 +77,9 @@ func main() {
 
 	runChecks(cfg, database, endpointIDs, broadcaster, httpClient)
 
+	lastRefresh := time.Now()
 	for range ticker.C {
+		lastRefresh = refreshConnections(httpClient, lastRefresh, time.Now())
 		runChecks(cfg, database, endpointIDs, broadcaster, httpClient)
 	}
 }
@@ -105,6 +107,21 @@ func extractHeaders(h http.Header) (map[string]string, error) {
 	}
 
 	return captured, nil
+}
+
+// certRefreshInterval is how long kept-alive connections are reused before the
+// next check run has to handshake again.
+const certRefreshInterval = time.Hour
+
+// refreshConnections closes the idle connections once per certRefreshInterval
+// and returns when it last did. A reused connection keeps the certificate of its
+// original handshake, so a renewed certificate would otherwise go unnoticed.
+func refreshConnections(httpClient *http.Client, last, now time.Time) time.Time {
+	if now.Sub(last) < certRefreshInterval {
+		return last
+	}
+	httpClient.CloseIdleConnections()
+	return now
 }
 
 // certExpiry returns when the server's leaf certificate expires, or nil if the
