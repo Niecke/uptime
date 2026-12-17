@@ -253,6 +253,49 @@ func InsertCheckResult(db *sql.DB, endpointID int64, result models.HealthResult)
 	return nil
 }
 
+// UpdateCertExpiry records when the certificate last seen on an endpoint
+// expires. Only the latest value is kept.
+func UpdateCertExpiry(db *sql.DB, endpointID int64, expiresAt time.Time) error {
+	_, err := db.Exec("UPDATE endpoints SET cert_expires_at = ? WHERE id = ?",
+		expiresAt.UTC().Format(checkedAtLayout), endpointID)
+	return err
+}
+
+// setCertExpiries fills in CertExpiresAt for every entry with a recorded
+// certificate. It is a query of its own to leave listEndpointsQuery untouched.
+func setCertExpiries(db *sql.DB, endpoints []models.EndpointStatus) error {
+	index := make(map[int64]int, len(endpoints))
+	for i, e := range endpoints {
+		index[e.ID] = i
+	}
+
+	// CAST for the same reason as checked_at in ListEndpoints
+	rows, err := db.Query("SELECT id, CAST(cert_expires_at AS TEXT) FROM endpoints WHERE cert_expires_at IS NOT NULL")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id int64
+		var value string
+		if err := rows.Scan(&id, &value); err != nil {
+			return err
+		}
+		i, ok := index[id]
+		if !ok {
+			continue
+		}
+		parsed, err := time.Parse(checkedAtLayout, value)
+		if err != nil {
+			slog.Error("Unparsable cert_expires_at", "endpoint_id", id, "value", value, "error", err)
+			continue
+		}
+		endpoints[i].CertExpiresAt = &parsed
+	}
+	return rows.Err()
+}
+
 // listEndpointsQuery is the query behind ListEndpoints. It is a constant so the
 // plan test and the benchmark run exactly what the function runs.
 const listEndpointsQuery = `
@@ -335,6 +378,10 @@ func ListEndpoints(tracingLog bool, db *sql.DB, retentionDays int) ([]models.End
 			t.UptimePercentage = float32(success) / float32(total)
 		}
 		s = append(s, t)
+	}
+	if err := setCertExpiries(db, s); err != nil {
+		slog.Error("Error while fetching certificate expiries", "error", err.Error())
+		return nil, err
 	}
 	return s, nil
 }

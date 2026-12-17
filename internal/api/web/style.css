@@ -132,6 +132,12 @@ header {
     color: var(--color-down);
 }
 
+/* no amber in the palette, so warn shares the down colour */
+span.cert-expiry.warn,
+span.cert-expiry.down {
+    color: var(--color-down);
+}
+
 .history-bar {
     height: 28px;
     background: var(--color-bg);
