@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"niecke-it.de/uptime/internal/models"
 )
 
 // legacyListEndpointsQuery is the ListEndpoints query as of 59432b5, before the
@@ -260,5 +262,58 @@ func BenchmarkListEndpoints(b *testing.B) {
 				runListQuery(b, database, bc.query)
 			}
 		})
+	}
+}
+
+func TestListEndpoints(t *testing.T) {
+	database := newTestDB(t)
+
+	id, err := InsertEndpoint(database, "https://list.example")
+	if err != nil {
+		t.Fatalf("InsertEndpoint: %v", err)
+	}
+
+	// checked_at is stored to the second, so the lower bound is truncated
+	before := time.Now().UTC().Truncate(time.Second)
+	hr := models.HealthResult{URL: "https://list.example", StatusCode: 200, Duration: 120 * time.Millisecond}
+	if err := InsertCheckResult(database, id, hr); err != nil {
+		t.Fatalf("InsertCheckResult: %v", err)
+	}
+	after := time.Now().UTC()
+
+	list, err := ListEndpoints(false, database, 30)
+	if err != nil {
+		t.Fatalf("ListEndpoints: %v", err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("got %d endpoints, want 1", len(list))
+	}
+	e := list[0]
+	if e.ID != id || e.URL != "https://list.example" {
+		t.Errorf("got id %d url %q, want %d %q", e.ID, e.URL, id, "https://list.example")
+	}
+	if e.StatusCode != 200 {
+		t.Errorf("StatusCode = %d, want 200", e.StatusCode)
+	}
+	if e.Duration != 120 {
+		t.Errorf("Duration = %d, want 120", e.Duration)
+	}
+	if e.UptimePercentage != 1 {
+		t.Errorf("UptimePercentage = %v, want 1", e.UptimePercentage)
+	}
+	if e.CheckedAt.Before(before) || e.CheckedAt.After(after) {
+		t.Errorf("CheckedAt = %v, want between %v and %v", e.CheckedAt, before, after)
+	}
+}
+
+func TestListEndpointsEmpty(t *testing.T) {
+	database := newTestDB(t)
+
+	list, err := ListEndpoints(false, database, 30)
+	if err != nil {
+		t.Fatalf("ListEndpoints: %v", err)
+	}
+	if len(list) != 0 {
+		t.Errorf("got %d endpoints, want 0", len(list))
 	}
 }
