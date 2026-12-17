@@ -219,3 +219,81 @@ func TestEventsSendsKeepAlivePing(t *testing.T) {
 		}
 	}
 }
+
+func TestListEndpointsReturnsJSON(t *testing.T) {
+	t.Setenv("DEV", "")
+	h := newTestHandler()
+	if _, err := db.InsertEndpoint(h.database, "https://json.local"); err != nil {
+		t.Fatalf("InsertEndpoint: %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/endpoints", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("expected application/json content type, got %q", ct)
+	}
+	var response []models.EndpointStatus
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("error parsing result: %v", err)
+	}
+	if len(response) != 1 {
+		t.Fatalf("expected 1 endpoint, got %d", len(response))
+	}
+	if response[0].URL != "https://json.local" {
+		t.Errorf("url = %q, want https://json.local", response[0].URL)
+	}
+}
+
+func TestHistoryEndpointInvalidID(t *testing.T) {
+	t.Setenv("DEV", "")
+	h := newTestHandler()
+
+	w := httptest.NewRecorder()
+	newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/endpoints/abc/history", nil))
+
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("expected 400, got %d", w.Code)
+	}
+}
+
+func TestHistoryEndpointWithData(t *testing.T) {
+	t.Setenv("DEV", "")
+	h := newTestHandler()
+	url := "https://history.local"
+	id, err := db.InsertEndpoint(h.database, url)
+	if err != nil {
+		t.Fatalf("InsertEndpoint: %v", err)
+	}
+	hr := models.HealthResult{URL: url, StatusCode: 500, Duration: 120 * time.Millisecond}
+	if err := db.InsertCheckResult(h.database, id, hr); err != nil {
+		t.Fatalf("InsertCheckResult: %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/endpoints/"+strconv.FormatInt(id, 10)+"/history", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("expected application/json content type, got %q", ct)
+	}
+	var response models.EndpointHistory
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("error parsing result: %v", err)
+	}
+	if response.ID != id || response.URL != url {
+		t.Errorf("got id %d url %q, want %d %q", response.ID, response.URL, id, url)
+	}
+	if len(response.History) != 1 {
+		t.Fatalf("expected 1 bucket, got %d", len(response.History))
+	}
+	b := response.History[0]
+	if b.Total != 1 || b.Failures != 1 || b.AvgDuration != 120 {
+		t.Errorf("bucket = %+v, want total 1, failures 1, avg 120", b)
+	}
+}
