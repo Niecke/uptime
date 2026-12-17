@@ -41,7 +41,7 @@ func main() {
 
 	// setup the notification if any alert is defined
 	if cfg.Alertings != nil {
-		slog.Debug("alerting config", "config", cfg.Alertings)
+		slog.Debug("alerting config", "config", models.RedactAlertings(cfg.Alertings))
 		// TODO: setup alerting
 		go alerting.SetupNotifier(broadcaster, cfg)
 	} else {
