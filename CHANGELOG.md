@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/Niecke/uptime/compare/v0.2.2...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **checker:** record the leaf certificate expiry of HTTPS checks ([623dac8](https://github.com/Niecke/uptime/commit/623dac80fa6a0017688ca5993b56582e1810d24a))
+* **db:** store and list the TLS certificate expiry per endpoint ([e1ac28e](https://github.com/Niecke/uptime/commit/e1ac28efb89e3c86e045a78c2385078a06f799bf))
+* show TLS certificate expiry for HTTPS endpoints ([fed23ff](https://github.com/Niecke/uptime/commit/fed23fff4be7c82fccd747bf4541a218f8ae7262))
+* **ui:** show the certificate expiry on endpoint cards ([f731697](https://github.com/Niecke/uptime/commit/f7316975aa7de45ef8f822198a2d32f949c22cb5))
+
+
+### Bug Fixes
+
+* **checker:** handshake afresh every hour to pick up renewed certificates ([371b9f0](https://github.com/Niecke/uptime/commit/371b9f0e4c2c3e765e1808a601b3d199247d7ce1))
+* mask secrets in debug logs ([1eae3f1](https://github.com/Niecke/uptime/commit/1eae3f16f58ca1cb8cdfa20cb06c9c018f4547b7))
+* mask secrets in debug logs ([3cc9f4a](https://github.com/Niecke/uptime/commit/3cc9f4a4e47e494346edd342f16e2940dd40b457))
+
 ## [0.2.2](https://github.com/Niecke/uptime/compare/v0.2.1...v0.2.2) (2026-12-06)
 
 
