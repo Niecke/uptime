@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -159,6 +160,41 @@ func TestIndexHasRobotsMeta(t *testing.T) {
 	}
 	if !strings.Contains(w.Body.String(), `<meta name="robots" content="noindex, nofollow">`) {
 		t.Error("index.html is missing the robots meta tag")
+	}
+}
+
+// Browsers refuse module scripts with a wrong MIME type, so every JS file of
+// the dashboard must be served as JavaScript.
+func TestWebModulesServed(t *testing.T) {
+	t.Setenv("DEV", "")
+	var paths []string
+	err := fs.WalkDir(webFiles, "web", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(p, ".js") {
+			paths = append(paths, "/"+strings.TrimPrefix(p, "web/"))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) < 2 {
+		t.Fatalf("expected index.js and modules under js/, found %v", paths)
+	}
+	h := newTestHandler()
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+			if w.Code != http.StatusOK {
+				t.Fatalf("expected 200, got %d", w.Code)
+			}
+			if ct := w.Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
+				t.Errorf("expected a javascript content type, got %q", ct)
+			}
+		})
 	}
 }
 
