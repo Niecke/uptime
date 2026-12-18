@@ -1,0 +1,147 @@
+basePath: /
+definitions:
+  models.EndpointHistory:
+    properties:
+      history:
+        items:
+          $ref: '#/definitions/models.EndpointHistoryBucket'
+        type: array
+      id:
+        type: integer
+      url:
+        type: string
+    type: object
+  models.EndpointHistoryBucket:
+    properties:
+      avg_duration_ms:
+        type: integer
+      failures:
+        type: integer
+      hour:
+        example: 2026-08-17T17
+        type: string
+      total:
+        type: integer
+    type: object
+  models.EndpointStatus:
+    properties:
+      cert_expires_at:
+        type: string
+      checked_at:
+        type: string
+      duration_ms:
+        type: integer
+      id:
+        type: integer
+      status_code:
+        type: integer
+      uptime:
+        type: number
+      url:
+        type: string
+    type: object
+  models.SSEEvent:
+    properties:
+      cert_expires_at:
+        type: string
+      duration_ms:
+        type: integer
+      error:
+        type: string
+      status_code:
+        type: integer
+      url:
+        type: string
+    type: object
+  models.VersionInfo:
+    properties:
+      git_hash:
+        type: string
+      version:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Read-only API of the uptime checker.
+  title: uptime API
+  version: "1.0"
+paths:
+  /endpoints:
+    get:
+      description: Returns the latest check result and the uptime percentage of every
+        configured endpoint.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.EndpointStatus'
+            type: array
+        "500":
+          description: internal server error
+          schema:
+            type: string
+      summary: List endpoints
+      tags:
+      - endpoints
+  /endpoints/{endpointId}/history:
+    get:
+      description: Returns the checks of one endpoint, aggregated per hour.
+      parameters:
+      - description: Endpoint ID
+        in: path
+        name: endpointId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.EndpointHistory'
+        "400":
+          description: bad request
+          schema:
+            type: string
+        "404":
+          description: endpoint id unkown
+          schema:
+            type: string
+        "500":
+          description: internal server error
+          schema:
+            type: string
+      summary: Endpoint history
+      tags:
+      - endpoints
+  /events:
+    get:
+      description: 'Server-sent events stream. Each data: line is one JSON-encoded
+        SSEEvent; idle keep-alive comments every 30 s.'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.SSEEvent'
+      summary: Event stream
+      tags:
+      - events
+  /version:
+    get:
+      description: Returns the version and git hash this binary was built from.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.VersionInfo'
+      summary: Build information
+      tags:
+      - meta
+swagger: "2.0"
