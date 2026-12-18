@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -95,5 +96,50 @@ func TestLoadConfigDefaultPath(t *testing.T) {
 	}
 	if len(conf.Endpoints) != 1 || conf.Endpoints[0] != "https://default-path.example" {
 		t.Errorf("endpoints = %v, want [https://default-path.example]", conf.Endpoints)
+	}
+}
+
+const capturedHeadersBase = `
+global:
+  timeout_seconds: 1
+  interval_seconds: 30
+`
+
+const capturedHeadersEndpoints = `
+endpoints:
+  - https://one.example
+`
+
+func TestLoadConfigCapturedHeadersDefault(t *testing.T) {
+	conf, err := LoadConfig(writeConfig(t, t.TempDir(), capturedHeadersBase+capturedHeadersEndpoints))
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	want := []string{"cf-cache-status", "cf-ray", "server-timing", "age", "server"}
+	if !slices.Equal(conf.Global.CapturedHeaders, want) {
+		t.Errorf("CapturedHeaders = %v, want %v", conf.Global.CapturedHeaders, want)
+	}
+}
+
+func TestLoadConfigCapturedHeadersCustom(t *testing.T) {
+	conf, err := LoadConfig(writeConfig(t, t.TempDir(), capturedHeadersBase+`  captured_headers: ["X-Cache", " x-cache ", "", "Age"]
+`+capturedHeadersEndpoints))
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	want := []string{"x-cache", "age"}
+	if !slices.Equal(conf.Global.CapturedHeaders, want) {
+		t.Errorf("CapturedHeaders = %v, want %v", conf.Global.CapturedHeaders, want)
+	}
+}
+
+func TestLoadConfigCapturedHeadersEmpty(t *testing.T) {
+	conf, err := LoadConfig(writeConfig(t, t.TempDir(), capturedHeadersBase+`  captured_headers: []
+`+capturedHeadersEndpoints))
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if conf.Global.CapturedHeaders == nil || len(conf.Global.CapturedHeaders) != 0 {
+		t.Errorf("CapturedHeaders = %#v, want non-nil empty", conf.Global.CapturedHeaders)
 	}
 }

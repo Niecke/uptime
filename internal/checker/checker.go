@@ -23,28 +23,16 @@ func NewHTTPClient(timeoutSeconds int) *http.Client {
 	}
 }
 
-var capturedHeaders = []string{
-	"cf-cache-status",
-	"cf-ray",
-	"server-timing",
-	"age",
-	"server",
-}
-
-func extractHeaders(h http.Header) (map[string]string, error) {
-	captured := make(map[string]string, len(capturedHeaders))
+func extractHeaders(h http.Header, names []string) (map[string]string, error) {
+	captured := make(map[string]string, len(names))
 	if h == nil {
 		return captured, nil
 	}
-	for _, name := range capturedHeaders {
+	for _, name := range names {
 		if v := h.Get(name); v != "" {
 			captured[strings.ToLower(name)] = v
 		}
 	}
-	if len(captured) == 0 {
-		return captured, nil
-	}
-
 	return captured, nil
 }
 
@@ -73,8 +61,9 @@ func certExpiry(resp *http.Response) *time.Time {
 	return &t
 }
 
-// Check GETs url and sends the result on data.
-func Check(url string, data chan<- models.HealthResult, httpClient *http.Client) {
+// Check GETs url and sends the result on data. Only the response headers named
+// in headers are captured.
+func Check(url string, data chan<- models.HealthResult, httpClient *http.Client, headers []string) {
 	start := time.Now()
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
@@ -88,7 +77,7 @@ func Check(url string, data chan<- models.HealthResult, httpClient *http.Client)
 	headersJSON := map[string]string{}
 	var hErr error
 	if resp != nil {
-		headersJSON, hErr = extractHeaders(resp.Header)
+		headersJSON, hErr = extractHeaders(resp.Header, headers)
 		if hErr != nil {
 			slog.Error("header extraction failed", "url", url, "error", hErr)
 		} else {

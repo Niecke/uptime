@@ -3,6 +3,13 @@ global:
   interval_seconds: 30
   log_level: info
   retention_days: 30
+  # response headers stored with every check result (case-insensitive); [] stores none
+  captured_headers:
+    - cf-cache-status
+    - cf-ray
+    - server-timing
+    - age
+    - server
 
 alerting:
   - type: slack
