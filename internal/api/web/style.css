@@ -138,6 +138,14 @@ span.cert-expiry.down {
     color: var(--color-down);
 }
 
+.history-range {
+    display: flex;
+    justify-content: space-between;
+    font-size: x-small;
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
 .history-bar {
     height: 28px;
     background: var(--color-bg);

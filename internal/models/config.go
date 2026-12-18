@@ -14,6 +14,9 @@ type GlobalConfig struct {
 	LogLevel        string `yaml:"log_level"`
 	RetentionDays   int    `yaml:"retention_days"`
 	TracingLog      bool   `yaml:"tracing_log"`
+	// CapturedHeaders are the response headers stored with each check result.
+	// nil (key absent) is replaced by the default list when loading.
+	CapturedHeaders []string `yaml:"captured_headers"`
 }
 
 type AlertingConfig struct {

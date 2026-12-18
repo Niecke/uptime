@@ -15,6 +15,7 @@ type EndpointStatus struct {
 	Duration         int64      `json:"duration_ms"`
 	UptimePercentage float32    `json:"uptime"`
 	CertExpiresAt    *time.Time `json:"cert_expires_at,omitempty"`
+	UptimeDays       int        `json:"uptime_days"` // window the uptime is computed over
 }
 
 type EndpointHistoryBucket struct {
@@ -25,7 +26,8 @@ type EndpointHistoryBucket struct {
 }
 
 type EndpointHistory struct {
-	ID      int64                   `json:"id"`
-	URL     string                  `json:"url"`
-	History []EndpointHistoryBucket `json:"history"`
+	ID           int64                   `json:"id"`
+	URL          string                  `json:"url"`
+	LookbackDays int                     `json:"lookback_days"`
+	History      []EndpointHistoryBucket `json:"history"`
 }

@@ -6,7 +6,7 @@ const colorMap = {
     grey: "var(--color-unknown)",
 };
 
-const HISTORY_HOURS = 5 * 24;
+export const DEFAULT_LOOKBACK_DAYS = 5; // fallback when the backend value is missing
 const BAR_GAP = 0.2; // small gap between bars
 const BAR_HEIGHT = "28";
 
@@ -23,10 +23,11 @@ function lastHourKeys(n, now) {
     return keys;
 }
 
-export function createHistoryBar(buckets) {
+export function createHistoryBar(buckets, lookbackDays = DEFAULT_LOOKBACK_DAYS) {
+    const historyHours = lookbackDays * 24;
     // backend already grouped by hour — index them for O(1) lookup per bar
     const byHour = new Map(buckets.map(b => [b.hour, b]));
-    const hours = lastHourKeys(HISTORY_HOURS, new Date());
+    const hours = lastHourKeys(historyHours, new Date());
 
     // for each hour, pick a color
     const colors = hours.map(key => {
@@ -37,13 +38,13 @@ export function createHistoryBar(buckets) {
     });
 
     // build SVG — each hour is one rect, total width 100%, height 28px
-    const rectWidth = 100 / HISTORY_HOURS; // percentage width of each bar
+    const rectWidth = 100 / historyHours; // percentage width of each bar
 
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("width", "100%");
     svg.setAttribute("height", "100%");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Uptime history");
+    svg.setAttribute("aria-label", `Uptime history, last ${lookbackDays} days`);
 
     hours.forEach((key, index) => {
         const rect = document.createElementNS(SVG_NS, "rect");

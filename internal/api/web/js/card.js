@@ -38,7 +38,7 @@ export function updateCard(card, { state, statusCode, durationMs, checkedAt, cer
     }
 }
 
-export function createCard(endpoint, historySvg) {
+export function createCard(endpoint, historySvg, lookbackDays) {
     const card = el("section", "endpoint-card");
     card.dataset.url = endpoint.url;
 
@@ -71,7 +71,14 @@ export function createCard(endpoint, historySvg) {
     historyBar.appendChild(historySvg);
     card.appendChild(historyBar);
 
-    card.appendChild(el("div", "uptime-percentage", formatUptime(endpoint.uptime)));
+    const range = el("div", "history-range");
+    range.appendChild(el("span", "", `${lookbackDays} days ago`));
+    range.appendChild(el("span", "", "now"));
+    card.appendChild(range);
+
+    card.appendChild(
+        el("div", "uptime-percentage", formatUptime(endpoint.uptime, endpoint.uptime_days)),
+    );
 
     return card;
 }
