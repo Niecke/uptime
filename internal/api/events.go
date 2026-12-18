@@ -21,6 +21,14 @@ func eventRouter(h *APIHandler) chi.Router {
 // proxies do not close the stream. A var so tests can shorten it.
 var sseKeepAlive = 30 * time.Second
 
+// event streams check results as server-sent events.
+//
+//	@Summary		Event stream
+//	@Description	Server-sent events stream. Each data: line is one JSON-encoded SSEEvent; idle keep-alive comments every 30 s.
+//	@Tags			events
+//	@Produce		text/event-stream
+//	@Success		200	{object}	models.SSEEvent
+//	@Router			/events [get]
 func (h *APIHandler) event(w http.ResponseWriter, r *http.Request) {
 	// buffered so a brief stall in this handler does not block the broadcaster,
 	// which sends to every client from a single goroutine

@@ -18,7 +18,7 @@ type EndpointStatus struct {
 }
 
 type EndpointHistoryBucket struct {
-	Hour        string `json:"hour"` // "2026-08-17T17"
+	Hour        string `json:"hour" example:"2026-08-17T17"`
 	Total       int    `json:"total"`
 	Failures    int    `json:"failures"`
 	AvgDuration int64  `json:"avg_duration_ms"`

@@ -14,6 +14,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	_ "niecke-it.de/uptime/internal/api/docs"
 	"niecke-it.de/uptime/internal/db"
 	"niecke-it.de/uptime/internal/models"
 	"niecke-it.de/uptime/internal/sse"
@@ -54,6 +56,8 @@ func newRouter(h *APIHandler) http.Handler {
 	r.Mount("/events", eventRouter(h))
 	r.Get("/version", h.version)
 
+	r.Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL("/swagger/doc.json")))
+
 	// TODO: move to config setup
 	var devMode = os.Getenv("DEV") == "true"
 
@@ -82,14 +86,28 @@ func endpointRouter(h *APIHandler) chi.Router {
 	return r
 }
 
+// version returns the build version and git hash.
+//
+//	@Summary		Build information
+//	@Description	Returns the version and git hash this binary was built from.
+//	@Tags			meta
+//	@Produce		json
+//	@Success		200	{object}	models.VersionInfo
+//	@Router			/version [get]
 func (h *APIHandler) version(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(struct {
-		Version string `json:"version"`
-		GitHash string `json:"git_hash"`
-	}{Version: version.Version, GitHash: version.GitHash})
+	json.NewEncoder(w).Encode(models.VersionInfo{Version: version.Version, GitHash: version.GitHash})
 }
 
+// listEndpoints returns the latest status of every endpoint.
+//
+//	@Summary		List endpoints
+//	@Description	Returns the latest check result and the uptime percentage of every configured endpoint.
+//	@Tags			endpoints
+//	@Produce		json
+//	@Success		200	{array}		models.EndpointStatus
+//	@Failure		500	{string}	string	"internal server error"
+//	@Router			/endpoints [get]
 func (h *APIHandler) listEndpoints(w http.ResponseWriter, r *http.Request) {
 	endpoints, err := db.ListEndpoints(h.config.Global.TracingLog, h.database, h.config.Global.RetentionDays)
 	if err != nil {
@@ -102,6 +120,18 @@ func (h *APIHandler) listEndpoints(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(endpoints)
 }
 
+// historyEndpoint returns the hourly check history of one endpoint.
+//
+//	@Summary		Endpoint history
+//	@Description	Returns the checks of one endpoint, aggregated per hour.
+//	@Tags			endpoints
+//	@Produce		json
+//	@Param			endpointId	path		int	true	"Endpoint ID"
+//	@Success		200			{object}	models.EndpointHistory
+//	@Failure		400			{string}	string	"bad request"
+//	@Failure		404			{string}	string	"endpoint id unkown"
+//	@Failure		500			{string}	string	"internal server error"
+//	@Router			/endpoints/{endpointId}/history [get]
 func (h *APIHandler) historyEndpoint(w http.ResponseWriter, r *http.Request) {
 	endpointId, err := strconv.Atoi(chi.URLParam(r, "endpointId"))
 	if err != nil {
