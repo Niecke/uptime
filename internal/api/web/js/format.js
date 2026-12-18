@@ -19,8 +19,8 @@ export function formatCertExpiry(iso) {
     };
 }
 
-export function formatUptime(ratio) {
-    return `Uptime:${(100 * ratio).toFixed(2)}%`;
+export function formatUptime(ratio, days) {
+    return `Uptime (${days}d): ${(100 * ratio).toFixed(2)}%`;
 }
 
 export function formatDuration(ms) {

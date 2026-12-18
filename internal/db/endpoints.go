@@ -149,6 +149,7 @@ func ListEndpoints(tracingLog bool, db *sql.DB, retentionDays int) ([]models.End
 		if total > 0 {
 			t.UptimePercentage = float32(success) / float32(total)
 		}
+		t.UptimeDays = retentionDays
 		s = append(s, t)
 	}
 	if err := setCertExpiries(db, s); err != nil {
@@ -157,6 +158,9 @@ func ListEndpoints(tracingLog bool, db *sql.DB, retentionDays int) ([]models.End
 	}
 	return s, nil
 }
+
+// HistoryLookbackDays is the length of the hourly history window.
+const HistoryLookbackDays = 5
 
 func HistoryEndpoints(tracingLog bool, db *sql.DB, endpointID int64) (models.EndpointHistory, error) {
 	var endpointHistory models.EndpointHistory
@@ -182,7 +186,8 @@ func HistoryEndpoints(tracingLog bool, db *sql.DB, endpointID int64) (models.End
 	}
 
 	// TODO: add history lenght as api param
-	lookbackDays := "-5 days"
+	lookbackDays := fmt.Sprintf("-%d days", HistoryLookbackDays)
+	endpointHistory.LookbackDays = HistoryLookbackDays
 	tracing_start = time.Now()
 	resultHistory, err := db.Query(`
 		SELECT strftime('%Y-%m-%dT%H', cr.checked_at) AS hour,
