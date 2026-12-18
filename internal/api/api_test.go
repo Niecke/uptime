@@ -339,3 +339,59 @@ func TestHistoryEndpointWithData(t *testing.T) {
 		t.Errorf("bucket = %+v, want total 1, failures 1, avg 120", b)
 	}
 }
+
+func TestSwaggerDocJSON(t *testing.T) {
+	t.Setenv("DEV", "")
+	h := newTestHandler()
+	w := httptest.NewRecorder()
+	newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/swagger/doc.json", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	var spec struct {
+		Paths map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &spec); err != nil {
+		t.Fatalf("spec is not valid JSON: %v", err)
+	}
+	for _, p := range []string{"/endpoints", "/endpoints/{endpointId}/history", "/events", "/version"} {
+		if _, ok := spec.Paths[p]; !ok {
+			t.Errorf("spec is missing path %q", p)
+		}
+	}
+}
+
+func TestSwaggerUI(t *testing.T) {
+	t.Setenv("DEV", "")
+	h := newTestHandler()
+	w := httptest.NewRecorder()
+	newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/swagger/index.html", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("expected text/html content type, got %q", ct)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	t.Setenv("DEV", "")
+	h := newTestHandler()
+	w := httptest.NewRecorder()
+	newRouter(&h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/version", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	for _, k := range []string{"version", "git_hash"} {
+		if _, ok := got[k]; !ok {
+			t.Errorf("missing key %q", k)
+		}
+	}
+}

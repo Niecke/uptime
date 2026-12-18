@@ -16,6 +16,10 @@ import (
 	"niecke-it.de/uptime/internal/sse"
 )
 
+// @title			uptime API
+// @version		1.0
+// @description	Read-only API of the uptime checker.
+// @BasePath		/
 func main() {
 	slog.SetDefault(logging.New("info"))
 	slog.Info("Starting the uptime checker...")

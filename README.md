@@ -33,6 +33,19 @@ When running with DEV=true, the HTML content is reloaded from disk.
 DEV=true go run cmd/main.go -config=./config.yml
 ```
 
+## API documentation
+
+The HTTP API is documented with [swaggo](https://github.com/swaggo/swag). The running service
+serves a Swagger UI at `/swagger/index.html` and the OpenAPI spec at `/swagger/doc.json`.
+
+The spec is generated from the annotations above the handlers and is committed in
+`internal/api/docs/`. After changing a handler or a model, regenerate it and commit the result
+(CI fails if the committed files are out of date):
+
+```bash
+go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g cmd/main.go -d ./ -o internal/api/docs --parseInternal
+```
+
 ## Search engines
 
 The dashboard is private and must not show up in search engines. Three parts work together:
