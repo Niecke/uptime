@@ -49,6 +49,9 @@ func TestHistoryEndpoints(t *testing.T) {
 	if got.ID != id || got.URL != "https://history.example" {
 		t.Errorf("got id %d url %q, want %d %q", got.ID, got.URL, id, "https://history.example")
 	}
+	if got.LookbackDays != HistoryLookbackDays {
+		t.Errorf("LookbackDays = %d, want %d", got.LookbackDays, HistoryLookbackDays)
+	}
 	want := []models.EndpointHistoryBucket{
 		{Hour: base.Format(hourLayout), Total: 2, Failures: 1, AvgDuration: 20},
 		{Hour: base.Add(time.Hour).Format(hourLayout), Total: 1, Failures: 1, AvgDuration: 50},
@@ -69,6 +72,9 @@ func TestHistoryEndpointsEmpty(t *testing.T) {
 	got, err := HistoryEndpoints(false, database, id)
 	if err != nil {
 		t.Fatalf("HistoryEndpoints: %v", err)
+	}
+	if got.LookbackDays != HistoryLookbackDays {
+		t.Errorf("LookbackDays = %d, want %d", got.LookbackDays, HistoryLookbackDays)
 	}
 	// non-nil: the UI relies on [] in the JSON, not null
 	if got.History == nil {

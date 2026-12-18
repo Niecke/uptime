@@ -295,6 +295,9 @@ func TestListEndpoints(t *testing.T) {
 	if e.StatusCode != 200 {
 		t.Errorf("StatusCode = %d, want 200", e.StatusCode)
 	}
+	if e.UptimeDays != 30 {
+		t.Errorf("UptimeDays = %d, want 30", e.UptimeDays)
+	}
 	if e.Duration != 120 {
 		t.Errorf("Duration = %d, want 120", e.Duration)
 	}

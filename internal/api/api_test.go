@@ -282,6 +282,9 @@ func TestListEndpointsReturnsJSON(t *testing.T) {
 	if response[0].URL != "https://json.local" {
 		t.Errorf("url = %q, want https://json.local", response[0].URL)
 	}
+	if response[0].UptimeDays != h.config.Global.RetentionDays {
+		t.Errorf("uptime_days = %d, want %d", response[0].UptimeDays, h.config.Global.RetentionDays)
+	}
 }
 
 func TestHistoryEndpointInvalidID(t *testing.T) {
@@ -324,6 +327,9 @@ func TestHistoryEndpointWithData(t *testing.T) {
 	}
 	if response.ID != id || response.URL != url {
 		t.Errorf("got id %d url %q, want %d %q", response.ID, response.URL, id, url)
+	}
+	if response.LookbackDays != db.HistoryLookbackDays {
+		t.Errorf("lookback_days = %d, want %d", response.LookbackDays, db.HistoryLookbackDays)
 	}
 	if len(response.History) != 1 {
 		t.Fatalf("expected 1 bucket, got %d", len(response.History))
