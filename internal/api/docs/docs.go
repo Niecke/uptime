@@ -145,6 +145,9 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "lookback_days": {
+                    "type": "integer"
+                },
                 "url": {
                     "type": "string"
                 }
@@ -188,6 +191,10 @@ const docTemplate = `{
                 },
                 "uptime": {
                     "type": "number"
+                },
+                "uptime_days": {
+                    "description": "window the uptime is computed over",
+                    "type": "integer"
                 },
                 "url": {
                     "type": "string"
