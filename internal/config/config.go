@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"math"
 	"os"
+	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 	"niecke-it.de/uptime/internal/models"
@@ -14,6 +16,25 @@ const (
 	defaultThreshold = 3
 	maxThreshold     = math.MaxUint8 // 255
 )
+
+var defaultCapturedHeaders = []string{"cf-cache-status", "cf-ray", "server-timing", "age", "server"}
+
+// normalizeHeaders returns the default list for nil (key absent). Otherwise it
+// lower-cases and trims the names, drops blanks and duplicates, and returns a
+// non-nil slice so that an explicit empty list stays "capture nothing".
+func normalizeHeaders(in []string) []string {
+	if in == nil {
+		return slices.Clone(defaultCapturedHeaders)
+	}
+	out := make([]string, 0, len(in))
+	for _, h := range in {
+		h = strings.ToLower(strings.TrimSpace(h))
+		if h != "" && !slices.Contains(out, h) {
+			out = append(out, h)
+		}
+	}
+	return out
+}
 
 func LoadConfig(path string) (models.Config, error) {
 	var conf models.Config
@@ -40,6 +61,7 @@ func LoadConfig(path string) (models.Config, error) {
 	if conf.Global.RetentionDays == 0 {
 		conf.Global.RetentionDays = 30
 	}
+	conf.Global.CapturedHeaders = normalizeHeaders(conf.Global.CapturedHeaders)
 	// threshold default = 3
 	// threshold max = 255 (uint8)
 	for i := range conf.Alertings {

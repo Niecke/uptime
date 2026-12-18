@@ -44,7 +44,7 @@ func TestCheckCertExpiry(t *testing.T) {
 
 	check := func(url string) models.HealthResult {
 		data := make(chan models.HealthResult, 1)
-		Check(url, data, secure.Client())
+		Check(url, data, secure.Client(), nil)
 		result := <-data
 		if result.Err != nil {
 			t.Fatalf("Check(%s): %v", url, result.Err)
@@ -74,7 +74,7 @@ func TestRefreshConnectionsForcesNewHandshake(t *testing.T) {
 	client := ts.Client()
 	check := func() {
 		data := make(chan models.HealthResult, 1)
-		Check(ts.URL, data, client)
+		Check(ts.URL, data, client, nil)
 		if result := <-data; result.Err != nil {
 			t.Fatalf("Check: %v", result.Err)
 		}
@@ -98,7 +98,8 @@ func TestRefreshConnectionsForcesNewHandshake(t *testing.T) {
 }
 
 func TestExtractHeaders(t *testing.T) {
-	got, err := extractHeaders(nil)
+	defaultNames := []string{"cf-cache-status", "cf-ray", "server-timing", "age", "server"}
+	got, err := extractHeaders(nil, defaultNames)
 	if err != nil || len(got) != 0 {
 		t.Errorf("nil header = %v, %v, want empty map", got, err)
 	}
@@ -107,12 +108,31 @@ func TestExtractHeaders(t *testing.T) {
 	h.Set("CF-Ray", "abc")
 	h.Set("Server", "nginx")
 	h.Set("X-Other", "dropped")
-	got, err = extractHeaders(h)
+	got, err = extractHeaders(h, defaultNames)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 2 || got["cf-ray"] != "abc" || got["server"] != "nginx" {
 		t.Errorf("extractHeaders = %v, want only cf-ray and server", got)
+	}
+}
+
+func TestExtractHeadersConfigured(t *testing.T) {
+	h := http.Header{}
+	h.Set("CF-Ray", "abc")
+	h.Set("X-Other", "kept")
+
+	got, err := extractHeaders(h, []string{"x-other"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got["x-other"] != "kept" {
+		t.Errorf("custom list = %v, want only x-other", got)
+	}
+
+	got, err = extractHeaders(h, []string{})
+	if err != nil || len(got) != 0 {
+		t.Errorf("empty list = %v, %v, want empty map", got, err)
 	}
 }
 

@@ -38,7 +38,7 @@ func RunChecks(cfg models.Config, database *sql.DB, endpointIDs map[string]int64
 
 	for _, url := range cfg.Endpoints {
 		wg.Go(func() {
-			checker.Check(url, data, httpClient)
+			checker.Check(url, data, httpClient, cfg.Global.CapturedHeaders)
 		})
 	}
 
