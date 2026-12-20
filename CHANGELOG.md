@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/Niecke/uptime/compare/v0.3.0...v0.4.0) (2026-12-20)
+
+
+### Features
+
+* **api:** expose history lookback and uptime window in the API ([8890778](https://github.com/Niecke/uptime/commit/889077841883cb2f5bcd873a05b47caa155c33c5))
+* **api:** serve generated OpenAPI docs and Swagger UI ([7d18b4d](https://github.com/Niecke/uptime/commit/7d18b4d83359027281459bb72aa986bebf75c853))
+* **config:** make the captured response headers configurable ([ec06171](https://github.com/Niecke/uptime/commit/ec061710f085240b7a0b69bb51e67a138506a6df))
+* **config:** make the captured response headers configurable ([d0165ea](https://github.com/Niecke/uptime/commit/d0165ea6ff06b6d70134f57010ea0ff00181c1e6))
+* show the displayed timeframe for history bar and uptime in the UI ([5366b3c](https://github.com/Niecke/uptime/commit/5366b3c7e96d178c4e2c2b279cc56cb81bb633e8))
+* **web:** show the history and uptime timeframes on each card ([cdaa67a](https://github.com/Niecke/uptime/commit/cdaa67a9906be6a245272216346d54804d1b707f))
+
 ## [0.3.0](https://github.com/Niecke/uptime/compare/v0.2.2...v0.3.0) (2026-12-17)
 
 
